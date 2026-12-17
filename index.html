@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GBS issue cascade</title>
+<meta name="claude:search" content="An interactive case study of a shared services centre drawn as a three-floor building at dusk, where one purchase-to-pay problem spreads room by room into order-to-cash and record-to-report over 24 months. The viewer scrubs or plays a timeline, opens each department's KPIs, and switches the options at eight decision points to see a simulation recompute the cost. Also called a process improvement case study, a DMAIC story or a what-if simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1324;--panel:#131d33;--panel2:#18243f;--line:#27365a;--ink:#e9eef7;--mute:#a3b3cf;--ok:#6fd3b8;--warn:#f0b35a;--bad:#ff6b6b;--accent:#8db4ff}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:800}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.band{padding-bottom:12px}
+header h1{font-size:clamp(26px,3.3vw,40px);max-width:30ch}
+header p{color:var(--mute);max-width:68ch;margin:12px 0 0}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.fig b{display:block;font-size:clamp(20px,2.2vw,28px);font-weight:800;line-height:1.1}
+.fig span{color:var(--mute);font-size:14px}
+.fig i{display:block;font-style:normal;font-size:13px;margin-top:2px;min-height:1.3em}
+@media(max-width:700px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="band"><div class="wrap">
+  <h1 id="headline">A vendor master change cost this GBS €2.4M before the process was back under control</h1>
+  <p>In month 0, a routine vendor master update at Varo Group's shared services centre moves about 60 suppliers to invoicing on dispatch, so invoices start arriving before the goods. Play the 24 months, open any room, and change the decisions to see what else could have happened. Case study and model by Francisco Costa.</p>
+  <div class="figs" id="figs"></div>
+</div></header>
+
+<style>
+.stagewrap{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:stretch}
+@media(max-width:920px){.stagewrap{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#1d2c52 0%,#16213e 45%,#0d1528 100%);border:1px solid var(--line);min-height:420px}
+.stage svg{display:block;width:100%;height:auto}
+.cap{position:absolute;left:14px;right:14px;bottom:14px;background:rgba(12,19,36,.86);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px;transition:opacity .4s}
+.cap b{color:var(--accent);font-weight:600}
+.dec{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:min(92%,520px);background:#f3f6fb;color:#0f1830;border-radius:14px;padding:12px 16px;box-shadow:0 12px 30px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
+.dec.on{opacity:1;transform:translateX(-50%) translateY(4px)}
+.dec small{display:block;color:#4b5a78;font-size:13px}
+.dec strong{display:block;font-size:17px;line-height:1.25}
+.dec span{display:block;font-size:15px;margin-top:4px}
+.flo{opacity:0;animation:drop .9s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes drop{from{opacity:0;transform:translateY(-46px)}to{opacity:1;transform:none}}
+.lamp{transition:fill .6s,opacity .6s}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.05}50%{opacity:.45}}
+.room{cursor:pointer;outline:none}
+.room:focus-visible .sel,.room.selected .sel{opacity:1}
+.sel{opacity:0;transition:opacity .3s}
+.rl{font:600 14px Manrope,sans-serif;fill:#f2f6fc;pointer-events:none;stroke:#0c1324;stroke-width:3.5px;stroke-linejoin:round;paint-order:stroke}
+.fl{font:600 15px Manrope,sans-serif;fill:#a3b3cf}
+</style>
+<section class="band" style="padding-top:12px"><div class="wrap">
+<div class="stagewrap">
+  <div class="stage" id="stage">
+    <svg id="bld" viewBox="0 0 820 660" role="img" aria-label="Three-floor shared services building with ten department rooms coloured by status"></svg>
+    <div class="dec" id="decpop"><small id="decm"></small><strong id="dect"></strong><span id="deco"></span></div>
+    <div class="cap" id="cap"></div>
+  </div>
+  <style>
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+  .mon{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .mon b{font-size:28px;font-weight:800}
+  .chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--panel2);border:1px solid var(--line)}
+  .rc h3{font-size:22px}
+  .rc .sub{color:var(--mute);font-size:14px}
+  .big{display:flex;align-items:baseline;gap:10px;margin-top:6px;flex-wrap:wrap}
+  .big b{font-size:34px;font-weight:800;line-height:1}
+  .spark{width:100%;height:76px;display:block;margin-top:6px}
+  .mets{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:15px;margin-top:8px}
+  .mets span:nth-child(odd){color:var(--mute)}
+  .mets span:nth-child(even){text-align:right;font-weight:600}
+  .rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .rooms button{display:flex;align-items:center;gap:8px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;min-height:44px}
+  .rooms button[aria-pressed=true]{border-color:var(--accent)}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  </style>
+  <aside class="panel" id="panel">
+    <div class="mon"><b id="mlabel">Month 0</b><span class="chip" id="phase">Detect</span></div>
+    <div class="rc" id="rc"></div>
+    <div class="rooms" id="roomlist" aria-label="Rooms"></div>
+  </aside>
+</div>
+
+<style>
+.tl{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 18px}
+.tlrow{display:flex;gap:14px;align-items:center}
+.play{width:48px;height:48px;border-radius:50%;border:0;background:var(--accent);color:#0c1324;font-weight:800;flex:none;display:grid;place-items:center}
+.play svg{width:18px;height:18px}
+.track{flex:1;position:relative}
+input[type=range]{width:100%;accent-color:var(--accent);height:44px;margin:0}
+.phases,.marks{position:relative;height:22px;font-size:13px;color:var(--mute)}
+.phases div{position:absolute;top:0;height:22px;border-left:1px solid var(--line);padding-left:6px;white-space:nowrap;overflow:hidden}
+.marks button{position:absolute;top:0;transform:translateX(-50%);width:22px;height:22px;border:0;background:none;padding:0}
+.marks button i{display:block;width:11px;height:11px;margin:5px auto;background:var(--warn);transform:rotate(45deg);border-radius:2px}
+.marks button.alt i{background:var(--accent)}
+.tlopts{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:14px;color:var(--mute);align-items:center}
+.tlopts select,.tlopts button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:16px;color:var(--ink);min-height:40px}
+</style>
+<div class="tl">
+  <div class="tlrow">
+    <button class="play" id="play" aria-label="Play the 24 months"><svg viewBox="0 0 20 20" id="pico"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg></button>
+    <div class="track">
+      <div class="marks" id="marks"></div>
+      <input type="range" id="t" min="0" max="24" step="1" value="0" aria-label="Month">
+      <div class="phases" id="phases"></div>
+    </div>
+  </div>
+  <div class="tlopts">
+    <label>Speed <select id="speed"><option value="1400">Calm</option><option value="900" selected>Normal</option><option value="500">Fast</option></select></label>
+    <label><input type="checkbox" id="pause" checked> Pause at decisions</label>
+    <span>Diamonds mark decisions; blue ones differ from the path taken.</span>
+  </div>
+</div>
+</div></section>
+
+<style>
+.sec h2{font-size:clamp(24px,3vw,34px);max-width:30ch}
+.sec>.wrap>p{color:var(--mute);max-width:70ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-top:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card .meta{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.card h3{font-size:19px}
+.card p{margin:0;font-size:15px;color:var(--mute)}
+.opt{display:flex;flex-direction:column;gap:6px}
+.opt label{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:start;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;font-size:15px}
+.opt label:has(input:checked){border-color:var(--accent);background:#1c2b4d}
+.opt input{margin-top:4px;accent-color:var(--accent);width:16px;height:16px}
+.opt small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.opt em{font-style:normal;font-size:13px;font-weight:600;white-space:nowrap}
+.taken{font-size:13px;color:var(--ok);font-weight:600}
+.back{color:var(--warn)}
+.tools{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.tools button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-height:44px}
+.tools span{color:var(--mute);font-size:14px}
+</style>
+<section class="band sec" id="decisions"><div class="wrap">
+  <h2 id="dech">Eight decisions shaped the outcome</h2>
+  <p>Each option is a set of parameters in the simulation, so every combination gives consistent numbers across all ten rooms. The figure beside each option is its effect on the 24-month total (cost of poor quality plus programme spend) compared with the current selection. Cost is not the whole story: removing the temporary measures at once was roughly cost-neutral, but it put the process back on red for two months, and dropping the dispute desk saves money at the cost of customer goodwill, which the model does not price.</p>
+  <div class="tools"><button id="reset">Back to the path taken</button><span id="pathnote"></span></div>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<style>
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+@media(max-width:860px){.charts{grid-template-columns:minmax(0,1fr)}}
+.ch{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.ch h3{font-size:16px;font-weight:600}
+.ch svg{width:100%;height:150px;display:block;margin-top:6px}
+.ch .k{font-size:13px;color:var(--mute)}
+</style>
+<section class="band sec"><div class="wrap">
+  <h2>The fix worked in month 5 and the backlog was gone by month 9, until the unwinding brought it back</h2>
+  <p>Solid lines follow the current selection. Where your choices differ from the path taken, the dashed line shows the original.</p>
+  <div class="charts">
+    <div class="ch"><h3>Invoices hitting a payment block</h3><div class="k">Share of invoiced items, %. The log's normal level is 26.9%</div><svg id="c1"></svg></div>
+    <div class="ch"><h3>Blocked invoice lines</h3><div class="k">Backlog in accounts payable at month end</div><svg id="c2"></svg></div>
+    <div class="ch"><h3>Cost of poor quality</h3><div class="k">Per month, € thousands</div><svg id="c3"></svg></div>
+  </div>
+</div></section>
+
+<style>
+.ev{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:20px}
+.ev div{border-left:2px solid var(--line);padding:2px 0 2px 12px;font-size:15px}
+.ev b{display:block;color:var(--accent);font-size:13px}
+.ev div.now{border-left-color:var(--accent)}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+@media(max-width:760px){.notes{grid-template-columns:minmax(0,1fr)}}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.note h3{font-size:18px;margin-bottom:8px}
+.note p,.note li{font-size:15px;color:var(--mute);margin:0 0 8px}
+.note ul{padding-left:18px;margin:0}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.nums b{display:block;font-size:22px;color:var(--ink)}
+.nums span{font-size:13px;color:var(--mute)}
+footer{color:var(--mute);font-size:14px}
+</style>
+<section class="band sec"><div class="wrap">
+  <h2>What happened, month by month, on the path taken</h2>
+  <div class="ev" id="events"></div>
+  <div class="notes">
+    <div class="note">
+      <h3>Where the trigger comes from</h3>
+      <p>The purchase-to-pay layer is modelled on the BPI Challenge 2019 event log: real purchase order data from a large multinational in coatings and paints, published by 4TU.ResearchData.</p>
+      <div class="nums">
+        <div><b>76,349</b><span>purchase documents</span></div>
+        <div><b>251,734</b><span>purchase order items</span></div>
+        <div><b>1,595,923</b><span>events</span></div>
+        <div><b>42 / 627</b><span>activities / users</span></div>
+      </div>
+      <p>Measured from the log for this project, on 211,379 invoiced items:</p>
+      <ul>
+        <li>88% of items (221,010) run without GR-based invoice verification. Where it is on, no invoice was posted before its goods receipt.</li>
+        <li>Without it, 8.2% of invoices arrive before the goods. 97.0% of those hit a payment block, against 20.6% of invoices that arrive after.</li>
+        <li>26.4% of all invoiced items needed a payment block released by hand, and blocked items took a median 51 days to clear against 37.</li>
+        <li>Ten suppliers account for 37% of items with a block, price change or cancelled invoice.</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>How the model works</h3>
+      <ul>
+        <li>Measured: 16,820 invoiced items a month and the two block rates above, which give a normal block rate of 26.9%.</li>
+        <li>Assumed: the vendor change raises early invoices from 8.2% to 25% of items, and AP can release about 4,900 blocks a month. Unreleased blocks become a backlog that drives late payments, supplier holds and, a month later, customer delivery performance.</li>
+        <li>Delivery performance drives disputes, billing quality, DSO, tickets and credit holds. The backlog drives close days, GR/IR balances, forecast accuracy and lost discounts.</li>
+        <li>Cost of poor quality counts only what the incident adds above normal: extra block releases, dispute handling, lost discounts, supplier holds and the carrying cost of extra DSO.</li>
+      </ul>
+      <p>Varo Group is fictional. Its volumes and normal block rates come from the log; everything downstream of purchase-to-pay is modelled.</p>
+    </div>
+  </div>
+</div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">Source for the purchase-to-pay log: van Dongen, B.F. (2019), BPI Challenge 2019, 4TU.ResearchData, doi 10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1. Scenario, simulation and visual: Francisco Costa.</div></footer>
+
+<script src="model.js"></script>
+<script>
+{
+const G = window.GBS;
+const SHORT = {PRO:'Procurement',AP:'Payables',VMD:'Vendor data',CRD:'Credit',BIL:'Billing',COL:'Collections',CS:'Service',GL:'Ledger and close',TRE:'Treasury',PEX:'Process excellence'};
+const FLOORS = ['Ground floor: procure-to-pay','First floor: order-to-cash','Second floor: record-to-report'];
+const LAYOUT = [[['PRO',4],['AP',4.5],['VMD',3.5]],[['CRD',3],['BIL',3],['COL',3],['CS',3]],[['GL',4.4],['TRE',3.4],['PEX',4.2]]];
+const EXTRA = {
+  PRO:[['latePay','Invoices paid late','%',0],['otif','Customer deliveries on time','%',0]],
+  AP:[['excRate','Invoices on payment block','%',1],['latePay','Invoices paid late','%',0]],
+  VMD:[['excRate','Invoices on payment block','%',1]],
+  CRD:[['dso','DSO',' days',1]],
+  BIL:[['disputes','Customer disputes per month','',0]],
+  COL:[['disputes','Customer disputes per month','',0],['creditHolds','Orders on credit hold','',0]],
+  CS:[['disputes','Customer disputes per month','',0],['otif','Deliveries on time','%',0]],
+  GL:[['grir','Open GR/IR balance','€M',1]],
+  TRE:[['lostDisc','Early-payment discounts lost','€k/mo',0],['latePay','Invoices paid late','%',0]],
+  PEX:[['copq','Cost of poor quality','€k/mo',0],['cumCopq','Cumulative','€k',0]]
+};
+const COL = {ok:'#6fd3b8',warn:'#f0b35a',bad:'#ff6b6b'};
+const $ = id => document.getElementById(id);
+const fmt = (v,d=0) => v.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur = k => k>=1000 ? '€'+fmt(k/1000,2)+'M' : '€'+fmt(k)+'k';
+const chosen = Object.fromEntries(G.DECISIONS.map(d=>[d.id,d.chosen]));
+const S = {t:0, sel:'AP', choice:{...chosen}, playing:false};
+const BASE = G.simulate();
+let run = BASE;
+
+/* ---------- isometric building ---------- */
+const sc=30, ox=440, oy=332, FH=4.0, WH=1.25, D=6, W=12;
+const P=(x,y,z)=>[ox+(x-y)*0.866*sc, oy+(x+y)*0.5*sc - z*sc];
+const pts=a=>a.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
+const poly=(a,attr)=>`<polygon points="${pts(a)}" ${attr}/>`;
+function box(x0,y0,z0,w,d,h,top,left,right){
+  const t=[P(x0,y0,z0+h),P(x0+w,y0,z0+h),P(x0+w,y0+d,z0+h),P(x0,y0+d,z0+h)];
+  const l=[P(x0,y0+d,z0),P(x0+w,y0+d,z0),P(x0+w,y0+d,z0+h),P(x0,y0+d,z0+h)];
+  const r=[P(x0+w,y0,z0),P(x0+w,y0+d,z0),P(x0+w,y0+d,z0+h),P(x0+w,y0,z0+h)];
+  return poly(l,`fill="${left}"`)+poly(r,`fill="${right}"`)+poly(t,`fill="${top}"`);
+}
+function building(){
+  let s=`<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3d6b"/><stop offset="1" stop-color="#121c34"/></linearGradient>
+  <radialGradient id="halo" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#ffd9a6" stop-opacity=".16"/><stop offset="1" stop-color="#ffd9a6" stop-opacity="0"/></radialGradient>
+  ${['ok','warn','bad'].map(k=>`<radialGradient id="g${k}" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="${COL[k]}" stop-opacity=".95"/><stop offset="1" stop-color="${COL[k]}" stop-opacity=".25"/></radialGradient>`).join('')}
+  </defs>
+  <rect width="820" height="660" fill="url(#sky)"/>
+  <path d="M0 470 L0 380 L50 380 L50 350 L105 350 L105 400 L160 400 L160 330 L205 330 L205 470Z" fill="#1a2747" opacity=".85"/>
+  <path d="M700 470 L700 340 L745 340 L745 300 L790 300 L790 360 L820 360 L820 470Z" fill="#1a2747" opacity=".85"/>
+  <path d="M0 470 L820 460 L820 660 L0 660Z" fill="#0f1830"/>
+  <ellipse cx="500" cy="510" rx="340" ry="110" fill="url(#halo)"/>`;
+  s+=poly([P(-1.2,-1.2,0),P(W+1.2,-1.2,0),P(W+1.2,D+1.2,0),P(-1.2,D+1.2,0)],'fill="#1b2848"');
+  for(let f=0;f<3;f++){
+    const z=f*FH;
+    s+=`<g class="flo" style="animation-delay:${f*0.28}s">`;
+    s+=box(0,0,z,W,D,.3,'#2b3b63','#223155','#1a2746');
+    const zf=z+.3;
+    s+=poly([P(0,0,zf),P(W,0,zf),P(W,0,zf+WH),P(0,0,zf+WH)],'fill="#9fc3ff" fill-opacity=".1" stroke="#9fc3ff" stroke-opacity=".25"');
+    s+=poly([P(0,0,zf),P(0,D,zf),P(0,D,zf+WH),P(0,0,zf+WH)],'fill="#9fc3ff" fill-opacity=".14" stroke="#9fc3ff" stroke-opacity=".25"');
+    let x=0;
+    for(const [id,w] of LAYOUT[f]){
+      const c=[P(x,0,zf),P(x+w,0,zf),P(x+w,D,zf),P(x,D,zf)];
+      const cx=P(x+w/2,D/2,zf);
+      s+=`<g class="room" id="r-${id}" tabindex="0" role="button" aria-label="${SHORT[id]}">`;
+      s+=poly(c,`class="lamp" id="f-${id}" fill="url(#gok)" opacity=".55"`);
+      s+=poly(c,`class="pulse" id="p-${id}" fill="#ff6b6b" style="display:none"`);
+      for(const [dx,dy] of [[w*.28,1.6],[w*.62,1.6],[w*.28,3.9],[w*.62,3.9]]){
+        if(w<3.4 && dx>w*.5) continue;
+        s+=box(x+dx-.55,dy,zf,1.1,.8,.38,'#dfe8f7','#9aabc9','#7d8fb0');
+        s+=box(x+dx-.3,dy+.1,zf+.38,.6,.08,.3,'#bfe3ff','#5d7bb0','#4a679a');
+      }
+      s+=poly([P(x,0,zf),P(x,D,zf),P(x,D,zf+WH),P(x,0,zf+WH)],'fill="#cfe1ff" fill-opacity=".06" stroke="#cfe1ff" stroke-opacity=".35"');
+      s+=poly(c,'class="sel" fill="none" stroke="#ffffff" stroke-width="2.5"');
+            s+='</g>';
+      x+=w;
+    }
+    s+=poly([P(0,D,zf),P(W,D,zf),P(W,D,zf+WH*.55),P(0,D,zf+WH*.55)],'fill="#9fc3ff" fill-opacity=".05" stroke="#cfe1ff" stroke-opacity=".5" pointer-events="none"');
+    s+=poly([P(W,0,zf),P(W,D,zf),P(W,D,zf+WH*.55),P(W,0,zf+WH*.55)],'fill="#9fc3ff" fill-opacity=".04" stroke="#cfe1ff" stroke-opacity=".5" pointer-events="none"');
+    {let xx=0;for(const [id,w] of LAYOUT[f]){const q=P(xx+w/2,D-1.1,zf);s+=`<text class="rl" x="${q[0].toFixed(0)}" y="${(q[1]+5).toFixed(0)}" text-anchor="middle">${SHORT[id]}</text>`;xx+=w;}}
+    const lp=P(0,D,z+.6);
+    s+=`<text class="fl" x="${(lp[0]-14).toFixed(0)}" y="${lp[1].toFixed(0)}" text-anchor="end">${FLOORS[f].split(': ')[1]}</text>`;
+    s+='</g>';
+  }
+  $('bld').innerHTML=s;
+  for(const r of G.ROOMS){
+    const g=$('r-'+r.id);
+    g.addEventListener('click',()=>{S.sel=r.id;render()});
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();S.sel=r.id;render()}});
+  }
+}
+
+/* ---------- panel ---------- */
+function phaseAt(t){let p=G.PHASES[0];for(const ph of G.PHASES) if(t>=ph.from) p=ph;return p}
+function eventAt(t){let e=G.EVENTS[0];for(const ev of G.EVENTS) if(ev[0]<=t) e=ev;return e}
+function val(k,row){return row[k]}
+function spark(id){
+  const k=G.KPI[id], svg=$('spark'); if(!svg) return;
+  const w=svg.clientWidth||300,h=76,pad=4;
+  const vals=run.map(r=>r[k.k]), all=vals.concat([k.warn,k.bad]);
+  const mn=Math.min(...all), mx=Math.max(...all), span=(mx-mn)||1;
+  const X=i=>pad+i*(w-2*pad)/24, Y=v=>h-pad-(v-mn)/span*(h-2*pad);
+  const line=vals.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.innerHTML=`<line x1="0" x2="${w}" y1="${Y(k.warn)}" y2="${Y(k.warn)}" stroke="#f0b35a" stroke-dasharray="3 4" opacity=".7"/>
+  <line x1="0" x2="${w}" y1="${Y(k.bad)}" y2="${Y(k.bad)}" stroke="#ff6b6b" stroke-dasharray="3 4" opacity=".7"/>
+  <polyline points="${line}" fill="none" stroke="#e9eef7" stroke-width="2"/>
+  <line x1="${X(S.t)}" x2="${X(S.t)}" y1="0" y2="${h}" stroke="#8db4ff" stroke-width="1.5"/>
+  <circle cx="${X(S.t)}" cy="${Y(vals[S.t])}" r="4.5" fill="#8db4ff"/>`;
+}
+function panel(){
+  const row=run[S.t], id=S.sel, k=G.KPI[id], st=G.status(id,row), room=G.ROOMS.find(r=>r.id===id);
+  $('mlabel').textContent='Month '+S.t+' of 24';
+  $('phase').textContent=phaseAt(S.t).label;
+  const words={ok:'Normal',warn:'Under strain',bad:'Critical'};
+  $('rc').innerHTML=`<h3>${room.name}</h3><div class="sub">${FLOORS[room.floor]}</div>
+   <div class="big"><b class="${st}">${fmt(row[k.k],k.fmt)}${k.unit}</b><span class="chip ${st}">${words[st]}</span></div>
+   <div class="sub">${k.label}. Dashed lines mark the amber and red thresholds.</div>
+   <svg class="spark" id="spark" aria-hidden="true"></svg>
+   <div class="mets">${(EXTRA[id]||[]).map(([kk,l,u,d])=>`<span>${l}</span><span>${u.startsWith('€')?(u==='€M'?'€'+fmt(row[kk],d)+'M':u==='€k'?eur(row[kk]):'€'+fmt(row[kk],d)+'k a month'):fmt(row[kk],d)+u}</span>`).join('')}</div>`;
+  spark(id);
+  $('roomlist').innerHTML=G.ROOMS.map(r=>{const s=G.status(r.id,row);return `<button data-r="${r.id}" aria-pressed="${r.id===id}"><i class="dot" style="background:${COL[s]}"></i>${SHORT[r.id]}</button>`}).join('');
+}
+
+/* ---------- building state ---------- */
+function paint(){
+  const row=run[S.t];
+  for(const r of G.ROOMS){
+    const st=G.status(r.id,row);
+    const f=$('f-'+r.id);
+    f.setAttribute('fill',`url(#g${st})`);
+    f.setAttribute('opacity',st==='ok'?.5:.72);
+    $('p-'+r.id).style.display=st==='bad'?'':'none';
+    $('r-'+r.id).classList.toggle('selected',r.id===S.sel);
+  }
+  const ev=eventAt(S.t);
+  $('cap').innerHTML=`<b>Month ${ev[0]}</b> · ${ev[1]}`;
+}
+
+/* ---------- figures ---------- */
+function recovery(r){
+  let last=-1;
+  for(let t=0;t<=24;t++){ if(G.ROOMS.some(o=>G.status(o.id,r[t])!=='ok')) last=t; }
+  return last+1;
+}
+function figs(){
+  const L=run[24], B=BASE[24];
+  const peak=Math.max(...run.map(r=>r.backlog)), bpeak=Math.max(...BASE.map(r=>r.backlog));
+  const rec=recovery(run), brec=recovery(BASE);
+  const changed=JSON.stringify(S.choice)!==JSON.stringify(chosen);
+  const delta=(a,b,f,lowGood=true)=>{ if(!changed) return ''; const d=a-b; if(Math.abs(d)<.5) return '<i>Same as the path taken</i>'; const good=lowGood?d<0:d>0; return `<i class="${good?'ok':'bad'}">${d>0?'+':'−'}${f(Math.abs(d))} vs the path taken</i>`};
+  const items=[
+    [eur(L.cumCopq),'Cost of poor quality over 24 months',delta(L.cumCopq,B.cumCopq,eur)],
+    [eur(L.cumSpend),'Spent on containment and fixes',delta(L.cumSpend,B.cumSpend,eur)],
+    [fmt(peak),'Peak blocked invoice lines',delta(peak,bpeak,v=>fmt(v))],
+    [rec>24?'Not within 24':rec+' months','Until every room is back to normal',delta(rec,brec,v=>fmt(v)+' months')]
+  ];
+  $('figs').innerHTML=items.map(([b,s,i])=>`<div class="fig"><b>${b}</b><span>${s}</span>${i||'<i></i>'}</div>`).join('');
+  const tot=L.cumCopq;
+  $('headline').textContent = changed
+    ? `With your choices, the same vendor master change costs ${eur(tot)} in poor quality`
+    : `A vendor master change cost this GBS ${eur(tot)} before the process was back under control`;
+}
+
+/* ---------- decisions ---------- */
+function heading(){
+  const better=G.DECISIONS.filter(d=>d.options.some(o=>{if(o.k===d.chosen)return false;const r=G.simulate({[d.id]:o.k})[24];return r.cumCopq+r.cumSpend<BASE[24].cumCopq+BASE[24].cumSpend-1}));
+  const n=better.length, w=['no','one','two','three','four','five','six','seven','eight'][n];
+  $('dech').textContent=`Eight decisions shaped the outcome, and ${w} had a cheaper option in hindsight`;
+}
+function cards(){
+  const cur=run[24].cumCopq+run[24].cumSpend;
+  $('cards').innerHTML=G.DECISIONS.map(d=>{
+    const room=G.ROOMS.find(r=>r.id===d.room);
+    return `<article class="card" id="card-${d.id}">
+      <div class="meta"><span>Month ${d.m} · ${room.name}</span>${S.choice[d.id]===d.chosen?'<span class="taken">Path taken</span>':'<span class="taken" style="color:var(--accent)">Changed</span>'}</div>
+      <h3>${d.title}</h3><p>${d.context}</p>
+      <div class="opt">${d.options.map(o=>{
+        const r=G.simulate({...S.choice,[d.id]:o.k})[24]; const dv=r.cumCopq+r.cumSpend-cur;
+        const tag=S.choice[d.id]===o.k?'<em style="color:var(--mute)">Selected</em>':`<em class="${dv<0?'ok':'bad'}">${dv<0?'−':'+'}${eur(Math.abs(dv))}</em>`;
+        return `<label><input type="radio" name="${d.id}" value="${o.k}" ${S.choice[d.id]===o.k?'checked':''}><span>${o.label}${o.k===d.chosen?' <span class="taken">(taken)</span>':''}<small>${o.note}</small></span>${tag}</label>`;
+      }).join('')}</div>
+      ${d.backfire&&S.choice[d.id]==='b'?'<p class="back">The mistake on the path taken. The relapse cost about what the early savings saved, and switching it removes the red months 11 and 12 in process excellence.</p>':''}
+    </article>`;}).join('');
+  const n=G.DECISIONS.filter(d=>S.choice[d.id]!==d.chosen).length;
+  $('pathnote').textContent=n?`${n} decision${n>1?'s':''} changed from the path taken.`:'Showing the path taken.';
+}
+
+/* ---------- charts ---------- */
+function chart(id,key,fmtTick){
+  const svg=$(id), w=svg.clientWidth||300, h=150, l=40, r=20, tp=10, b=22;
+  const a=run.map(x=>x[key]), base=BASE.map(x=>x[key]);
+  const changed=JSON.stringify(S.choice)!==JSON.stringify(chosen);
+  const mx=Math.max(...a,...(changed?base:[]))*1.1||1;
+  const X=i=>l+i*(w-l-r)/24, Y=v=>tp+(1-v/mx)*(h-tp-b);
+  const pl=arr=>arr.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  let s=`<line x1="${l}" x2="${w-r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#27365a"/>`;
+  for(const f of [.5,1]){const v=mx/1.1*f;s+=`<line x1="${l}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#27365a" stroke-dasharray="2 4"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="#a3b3cf">${fmtTick(v)}</text>`}
+  for(const m of [0,6,12,18,24]) s+=`<text x="${X(m)}" y="${h-5}" text-anchor="middle" font-size="12" fill="#a3b3cf">M${m}</text>`;
+  if(changed) s+=`<polyline points="${pl(base)}" fill="none" stroke="#a3b3cf" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  s+=`<polyline points="${pl(a)}" fill="none" stroke="#8db4ff" stroke-width="2.5"/>`;
+  s+=`<line x1="${X(S.t)}" x2="${X(S.t)}" y1="${tp}" y2="${h-b}" stroke="#e9eef7" stroke-opacity=".5"/><circle cx="${X(S.t)}" cy="${Y(a[S.t])}" r="4" fill="#e9eef7"/>`;
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`); svg.innerHTML=s;
+}
+function charts(){
+  chart('c1','excRate',v=>fmt(v,0)+'%');
+  chart('c2','backlog',v=>v>=1000?fmt(v/1000,1)+'k':fmt(v));
+  chart('c3','copq',v=>fmt(v));
+}
+
+/* ---------- timeline ---------- */
+function timeline(){
+  $('phases').innerHTML=G.PHASES.map(p=>`<div style="left:${p.from/24*100}%;width:${(p.to-p.from)/24*100}%">${p.label}</div>`).join('');
+  $('marks').innerHTML=G.DECISIONS.map(d=>`<button style="left:${d.m/24*100}%" class="${S.choice[d.id]!==d.chosen?'alt':''}" aria-label="Decision in month ${d.m}: ${d.title}" data-d="${d.id}"><i></i></button>`).join('');
+  $('events').innerHTML=G.EVENTS.map(e=>`<div class="${eventAt(S.t)[0]===e[0]?'now':''}"><b>Month ${e[0]}</b>${e[1]}</div>`).join('');
+}
+
+function render(){
+  $('t').value=S.t;
+  paint(); panel(); charts(); timeline();
+  try{window.claude?.hot?.snapshot(()=>({t:S.t,sel:S.sel,choice:S.choice}))}catch(e){}
+}
+function recompute(){ run=G.simulate(S.choice); figs(); cards(); render(); }
+
+/* ---------- play mode ---------- */
+let timer=null;
+function showDec(d){
+  const o=d.options.find(x=>x.k===S.choice[d.id]);
+  $('decm').textContent=`Decision · month ${d.m}`;
+  $('dect').textContent=d.title;
+  $('deco').textContent='Chosen: '+o.label;
+  $('decpop').classList.add('on');
+}
+function step(){
+  if(S.t>=24){stop();return}
+  S.t++; $('decpop').classList.remove('on');
+  const ds=G.DECISIONS.filter(d=>d.m===S.t);
+  if(ds.length){ S.sel=ds[0].room; }
+  render();
+  let wait=+$('speed').value;
+  if(ds.length && $('pause').checked){ showDec(ds[ds.length-1]); wait=Math.max(2600,wait*2.6); }
+  timer=setTimeout(step,wait);
+}
+function start(){
+  if(S.t>=24) S.t=0;
+  S.playing=true; $('pico').innerHTML='<path d="M5 3h4v14H5zM11 3h4v14h-4z" fill="currentColor"/>';
+  $('play').setAttribute('aria-label','Pause');
+  render(); timer=setTimeout(step,+$('speed').value);
+}
+function stop(){
+  S.playing=false; clearTimeout(timer); $('decpop').classList.remove('on');
+  $('pico').innerHTML='<path d="M5 3l12 7-12 7z" fill="currentColor"/>';
+  $('play').setAttribute('aria-label','Play the 24 months');
+}
+
+/* ---------- events ---------- */
+$('play').addEventListener('click',()=>S.playing?stop():start());
+$('t').addEventListener('input',e=>{stop();S.t=+e.target.value;render()});
+$('roomlist').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.sel=b.dataset.r;render()}});
+$('marks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=G.DECISIONS.find(x=>x.id===b.dataset.d);stop();S.t=d.m;S.sel=d.room;render();$('card-'+d.id).scrollIntoView({behavior:'smooth',block:'center'})});
+$('cards').addEventListener('change',e=>{if(e.target.name){S.choice[e.target.name]=e.target.value;recompute()}});
+$('reset').addEventListener('click',()=>{S.choice={...chosen};recompute()});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key==='ArrowRight'){stop();S.t=Math.min(24,S.t+1);render()}if(e.key==='ArrowLeft'){stop();S.t=Math.max(0,S.t-1);render()}});
+const ro=new ResizeObserver(()=>{charts();spark(S.sel)}); ro.observe(document.body);
+
+function boot(d){
+  if(d&&d.choice){S.choice={...chosen,...d.choice};S.t=d.t|0;S.sel=d.sel||'AP'}
+  else { S.t=4; }
+  building(); heading(); run=G.simulate(S.choice); figs(); cards(); render();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "purchase_documents": 76349,
+  "items": 251734,
+  "events": 1595923,
+  "items_by_category": {
+    "3-way match, invoice before GR": 221010,
+    "3-way match, invoice after GR": 15182,
+    "Consignment": 14498,
+    "2-way match": 1044
+  },
+  "invoiced_items": 211379,
+  "invoiced_items_per_month_2018": 16820,
+  "share_blocked_all_invoiced": 0.264,
+  "share_exception_all_invoiced": 0.3024,
+  "early_invoice_share_without_gr_check": 0.082,
+  "early_invoices_with_gr_check": 0,
+  "block_rate_invoice_before_gr": 0.9703,
+  "block_rate_invoice_after_gr": 0.2058,
+  "median_days_invoice_to_clear_blocked": 51.0,
+  "median_days_invoice_to_clear_not_blocked": 37.0,
+  "top10_vendor_share_of_exception_items": 0.371
+}
