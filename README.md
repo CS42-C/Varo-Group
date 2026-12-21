@@ -1,5 +1,9 @@
 # Varo Group: one purchase-to-pay change, ten departments, 24 months
 
+> **Try the live version:** [https://cs42-c.github.io/Varo-Group/](https://cs42-c.github.io/Varo-Group/)  
+> Play the 24 months, open any department and switch the eight decisions to see the cost move. Runs in any browser.
+
+
 An end-to-end process improvement case study set in a fictional global business services (GBS) centre. A routine vendor master update moves about 60 suppliers to invoicing on dispatch, so invoices start arriving before the goods. The problem starts in procure-to-pay and spreads into order-to-cash and record-to-report. The case follows it through detection, containment, root cause, improvement and control, using the DMAIC structure from Lean Six Sigma.
 
 The GBS is drawn as a three-floor building with ten department rooms that light up by status. A timeline plays the 24 months, pausing at eight decision points. Every decision can be switched to an alternative, and a simulation recalculates every room, KPI and cost.
