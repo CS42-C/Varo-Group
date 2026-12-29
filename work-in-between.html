@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Varo: the work in between</title>
+<meta name="description" content="How a raw purchasing log became a finding, and why the first finding was the wrong one.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="reports/varo.css">
+</head>
+<body>
+<header class="top"><a href="index.html">The Varo building</a><a href="reports/management.html">Management report</a><a href="reports/operational.html">Operational report</a></header>
+<main>
+<h1><b data-k="early_rate">96%</b> of early invoices were blocked. That wasn't the problem.</h1>
+<p class="lead">My Varo case study says invoices posted before the goods arrive clog up accounts payable. I went back to the raw data to show how I got there. The block rate held up. The conclusion didn't.</p>
+
+<section>
+<h2>Two sources, like most companies have</h2>
+<div class="two">
+<div class="panel"><h3>A system extract</h3><p><b data-k="events">1,595,923</b> events on <b data-k="items">251,734</b> order items: the public BPI Challenge 2019 log, from a real multinational's purchasing system.</p></div>
+<div class="panel"><h3>An Excel someone maintains</h3><p><span class="tag">Synthetic</span></p><p>Who looks after each supplier. I invented the owners and planted the errors. No finding rests on it.</p></div>
+</div>
+</section>
+
+<section>
+<h2>The log looked clean. Its meaning wasn't.</h2>
+<p>Every date could be read and no item was missing its ID. These are the problems that remained.</p>
+<div class="scroll"><table>
+<tr><th>What I found</th><th class="num">Count</th><th>What I did</th></tr>
+<tr><td>Rows with a character in the wrong encoding</td><td class="num" data-k="encoding_rows">242</td><td>Read the file as Windows text</td></tr>
+<tr><td>Items where every invoice was cancelled</td><td class="num" data-k="cancelled">1,214</td><td>Gave them their own status</td></tr>
+<tr><td>Supplier documents dated over a year before posting, some as early as 1948</td><td class="num" data-k="dates_impossible">121</td><td>Corrected the year on <span data-k="dates_fixed">103</span>, left <span data-k="dates_blank">18</span> blank, kept the originals</td></tr>
+<tr><td>Supplier names with more than one ID</td><td class="num" data-k="names_multi">50</td><td>Kept all <span data-k="ids_multi">126</span> IDs and added one group ID above them</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>Three decisions that changed the numbers</h2>
+<div class="dec"><h3>An invoice with no goods receipt</h3><p>I first called all of these early, because a receipt was still due. Then I saw that <b data-k="cancelled_no_receipt">144</b> had been cancelled, so nothing was due. Timing and status became two separate fields.</p><p class="note">Rejected: counting them as "after", as my first version did. With all cancelled items out, the early block rate moved from 97% to <b data-k="early_rate">96%</b>.</p></div>
+<div class="dec"><h3>"Released by hand"</h3><p>I had written that people released these blocks by hand. Automatic accounts alone released <b data-k="released_auto">15,224</b> of <b data-k="released">55,800</b> items. Of the releases under a named user, <b data-k="bulk_share">87%</b> came in batches of 20 or more in the same minute.</p><p class="note">Rejected: the phrase itself. The log shows bulk work, not individual review.</p></div>
+<div class="dec"><h3>The suppliers that stand out</h3><p>Ten suppliers had <span data-k="ten_exception_share">37%</span> of the exceptions, but also <span data-k="ten_item_share">30%</span> of the invoiced items. The sharper fact is that two suppliers have an exception on <b data-k="two_suppliers_rate">51%</b> of their items, against <b data-k="all_suppliers_rate">30%</b> overall.</p><p class="note">Rejected: the ten supplier figure. It mostly measured size.</p></div>
+</section>
+
+<section>
+<h2>Does it still add up?</h2>
+<div class="scroll"><table>
+<tr><td>Invoiced items in the source</td><td class="num" data-k="invoiced">211,379</td></tr>
+<tr><td>Less items with every invoice cancelled</td><td class="num" data-k="cancelled">1,214</td></tr>
+<tr><td>Less items under other matching rules</td><td class="num" data-k="other_match">11,770</td></tr>
+<tr><td><b>Items behind the finding</b></td><td class="num"><b data-k="scope">198,395</b></td></tr>
+</table></div>
+<p class="note" style="margin-top:12px">Nine checks compare the tables with the source on every build. If one fails, no number reaches this page.</p>
+</section>
+
+<section>
+<h2>Early blocks clear almost at once. The others wait ten days.</h2>
+<p>When an invoice is posted before the goods arrive, the system blocks payment because there is no receipt to match. Once the receipt is in, half of those blocks are gone within <b data-k="early_wait">0.4</b> days. When the goods are already there, the median wait is <b data-k="after_wait">10.1</b> days, and those are <b data-k="after_share_of_blocks">70%</b> of all blocks.</p>
+<div class="panel"><h3>Share of blocks released, by day</h3><p class="note">Days since the invoice was posted or the goods arrived, whichever came later</p>
+<div class="legend"><span><i style="background:var(--early)"></i>Posted before the goods arrived</span><span><i style="background:var(--after)"></i>Posted after the goods arrived</span></div><div class="chart"><!--curve--><svg id="curve" viewBox="0 0 760 340" role="img" aria-labelledby="ct"><title id="ct">Share of blocks released by day, for invoices posted before and after the goods arrived</title><line x1="66" x2="740" y1="300.0" y2="300.0" class="grid"/><text x="58" y="304.0" text-anchor="end">0%</text><line x1="66" x2="740" y1="232.5" y2="232.5" class="grid"/><text x="58" y="236.5" text-anchor="end">25%</text><line x1="66" x2="740" y1="165.0" y2="165.0" class="grid"/><text x="58" y="169.0" text-anchor="end">50%</text><line x1="66" x2="740" y1="97.5" y2="97.5" class="grid"/><text x="58" y="101.5" text-anchor="end">75%</text><line x1="66" x2="740" y1="30.0" y2="30.0" class="grid"/><text x="58" y="34.0" text-anchor="end">100%</text><text x="66.0" y="322" text-anchor="middle">0</text><text x="178.3" y="322" text-anchor="middle">10</text><text x="290.7" y="322" text-anchor="middle">20</text><text x="403.0" y="322" text-anchor="middle">30</text><text x="515.3" y="322" text-anchor="middle">40</text><text x="627.7" y="322" text-anchor="middle">50</text><text x="740.0" y="322" text-anchor="middle">60</text><polyline class="early" points="66.0,294.1 77.2,72.8 88.5,67.1 99.7,63.5 110.9,60.7 122.2,57.7 133.4,55.1 144.6,53.1 155.9,51.5 167.1,50.6 178.3,49.8 189.6,49.1 200.8,48.8 212.0,48.5 223.3,47.8 234.5,46.8 245.7,46.1 257.0,46.0 268.2,45.9 279.4,45.6 290.7,45.4 301.9,44.8 313.1,44.4 324.4,43.8 335.6,43.5 346.8,43.3 358.1,43.0 369.3,42.5 380.5,41.5 391.8,41.1 403.0,41.1 414.2,40.7 425.5,40.6 436.7,40.4 447.9,40.3 459.2,39.9 470.4,39.6 481.6,39.2 492.9,38.9 504.1,38.2 515.3,38.0 526.6,37.9 537.8,37.6 549.0,37.2 560.3,36.9 571.5,36.8 582.7,36.7 594.0,36.7 605.2,36.5 616.4,35.9 627.7,35.6 638.9,35.6 650.1,35.1 661.4,35.0 672.6,34.9 683.8,34.7 695.1,34.5 706.3,34.4 717.5,34.4 728.8,34.2 740.0,34.1"/><polyline class="after" points="66.0,299.9 77.2,279.4 88.5,259.2 99.7,244.6 110.9,231.3 122.2,215.9 133.4,200.1 144.6,188.7 155.9,176.4 167.1,171.9 178.3,167.4 189.6,162.0 200.8,157.7 212.0,153.1 223.3,149.3 234.5,143.8 245.7,140.7 257.0,138.7 268.2,135.3 279.4,133.2 290.7,129.5 301.9,127.2 313.1,125.1 324.4,122.3 335.6,120.0 346.8,117.9 358.1,116.6 369.3,115.5 380.5,114.0 391.8,111.2 403.0,107.6 414.2,105.3 425.5,104.3 436.7,102.9 447.9,102.2 459.2,98.8 470.4,97.1 481.6,96.1 492.9,94.8 504.1,94.1 515.3,93.6 526.6,92.5 537.8,90.1 549.0,88.8 560.3,86.7 571.5,84.0 582.7,83.0 594.0,81.9 605.2,81.6 616.4,79.5 627.7,74.8 638.9,73.9 650.1,72.6 661.4,71.9 672.6,71.3 683.8,70.4 695.1,68.8 706.3,67.5 717.5,65.1 728.8,64.3 740.0,64.2"/><line id="cross" y1="30" y2="300" x1="0" x2="0" hidden/></svg><script id="curvedata" type="application/json">{"early": [0.0217, 0.8417, 0.8626, 0.8761, 0.8862, 0.8975, 0.9071, 0.9144, 0.9204, 0.9236, 0.9268, 0.9292, 0.9303, 0.9316, 0.934, 0.9378, 0.9404, 0.9409, 0.9411, 0.9421, 0.9431, 0.945, 0.9467, 0.9488, 0.9501, 0.9506, 0.9519, 0.9537, 0.9573, 0.9589, 0.959, 0.9605, 0.9609, 0.9616, 0.9619, 0.9632, 0.9643, 0.9658, 0.9672, 0.9695, 0.9703, 0.9706, 0.9717, 0.9735, 0.9743, 0.975, 0.975, 0.9753, 0.9759, 0.9782, 0.9792, 0.9794, 0.9811, 0.9815, 0.9818, 0.9826, 0.9834, 0.9836, 0.9836, 0.9843, 0.9847], "after": [0.0002, 0.0763, 0.1512, 0.2051, 0.2546, 0.3114, 0.3699, 0.4122, 0.4576, 0.4745, 0.4913, 0.5111, 0.5271, 0.544, 0.5582, 0.5784, 0.5898, 0.5972, 0.6099, 0.6177, 0.6313, 0.64, 0.648, 0.658, 0.6668, 0.6745, 0.6793, 0.6833, 0.6891, 0.6991, 0.7125, 0.721, 0.725, 0.7299, 0.7324, 0.7452, 0.7516, 0.7551, 0.7599, 0.7626, 0.7646, 0.7687, 0.7772, 0.7821, 0.7899, 0.7998, 0.8037, 0.8079, 0.809, 0.8167, 0.8342, 0.8373, 0.842, 0.845, 0.8472, 0.8504, 0.8562, 0.8612, 0.87, 0.8729, 0.8734]}</script><details><summary>Show as a table</summary><table><tr><th>Released within</th><th>0 d</th><th>1 d</th><th>3 d</th><th>7 d</th><th>14 d</th><th>30 d</th><th>60 d</th></tr><tr><td>Posted before the goods</td><td>2%</td><td>84%</td><td>88%</td><td>91%</td><td>93%</td><td>96%</td><td>98%</td></tr><tr><td>Posted after the goods</td><td>0%</td><td>8%</td><td>21%</td><td>41%</td><td>56%</td><td>71%</td><td>87%</td></tr></table></details><!--/curve--></div></div>
+</section>
+
+<section>
+<h2>What I'd do</h2>
+<p>Leave the early invoices alone: receipts already release most of them. Sort the ten-day blocks by cause instead, such as price, quantity or approval. The log doesn't record a reason, so the first step is to start recording one.</p>
+<p><b>What this can't show:</b> why a block was set, blocks that were never released, or how much work each release took. It covers one multinational's orders from 2018.</p>
+<p>The same tables feed a <a href="reports/management.html">one-page management report</a> and an <a href="reports/operational.html">operational worklist</a> of open invoices. The <a href="https://github.com/CS42-C/Varo-Group/blob/main/analysis/decision_log.md">decision log</a> has every choice and rejected option.</p>
+</section>
+</main>
+<footer>Source: van Dongen, B.F. (2019), BPI Challenge 2019, 4TU.ResearchData, doi 10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1. The company and suppliers are anonymised in the source. Varo Group is fictional. Analysis: Francisco Costa.</footer>
+<script src="reports/curve.js"></script>
+</body></html>

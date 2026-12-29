@@ -10,27 +10,29 @@ The GBS is drawn as a three-floor building with ten department rooms that light 
 
 ## What the real data shows
 
-The purchase-to-pay layer is grounded in the [BPI Challenge 2019](https://doi.org/10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1) event log: real purchase order data from a large multinational in coatings and paints (76,349 purchase documents, 251,734 items, 1,595,923 events). Measured with `analysis/measure_bpic2019.py` on 211,379 invoiced items:
+**Update, December 2026.** The scenario blames invoices posted before the goods arrive. Going back to the raw log, that did not hold up. [The work in between](https://cs42-c.github.io/Varo-Group/work-in-between.html) shows how the finding changed, with a [management report](https://cs42-c.github.io/Varo-Group/reports/management.html) and an [operational report](https://cs42-c.github.io/Varo-Group/reports/operational.html) built from the same tables.
+
+The purchase-to-pay layer uses the [BPI Challenge 2019](https://doi.org/10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1) event log: real purchase order data from a large multinational in coatings and paints (251,734 items, 1,595,923 events).
 
 | Finding | Value |
 |---|---|
-| Items running without GR-based invoice verification | 221,010 (88%) |
-| Invoices posted before goods receipt where that check is on | 0 |
-| Invoices arriving before goods receipt where it is off | 8.2% |
-| Payment block rate, invoice before goods receipt | 97.0% |
-| Payment block rate, invoice after goods receipt | 20.6% |
-| Invoiced items that needed a payment block released by hand | 26.4% |
-| Median days from invoice to payment, blocked vs not blocked | 51 vs 37 |
-| Share of exception items from the ten largest suppliers | 37% |
-| Invoiced items per month, 2018 average | 16,820 |
+| Payment block rate, invoice posted before goods receipt | 96% |
+| Payment block rate, invoice posted after goods receipt | 20% |
+| Median wait for release once the goods are in, invoice posted before | 0.4 days |
+| Median wait for release, invoice posted after | 10.1 days |
+| Share of blocks on invoices posted after the goods | 70% |
+| Two suppliers with the most exceptions: share of their items affected | 51%, against 30% overall |
+| Invoiced items not cleared when the log ends | 28,031, of which 6,737 over 60 days |
 
-Exceptions here mean a released payment block, a price change or a cancelled invoice.
+The block figures cover 198,395 invoiced items where posting before receipt is allowed, without cancelled invoices. An exception is a released payment block, a price change or a cancelled invoice. Every choice behind these numbers is in [analysis/decision_log.md](analysis/decision_log.md).
 
 ## The scenario on the path taken
 
+This is the original scenario, kept as published. Its costs rest on early invoices creating work, which the log does not support.
+
 | Outcome | Value |
 |---|---|
-| Cost of poor quality above the normal level, 24 months | about €1.16M |
+| Cost of poor quality above the normal level, 24 months | about €1.15M |
 | Spent on containment and fixes | about €745k |
 | Peak blocked invoice lines | 4,629 |
 | Months until every department is back to normal | 13 |
@@ -43,7 +45,7 @@ The eight decisions cover containment (backlog, critical suppliers, customer dis
 |---|---|
 | Monthly invoice volume | The vendor change raises early invoices from 8.2% to 25% |
 | Block rates before and after goods receipt | AP can release about 4,900 blocks a month |
-| Normal block rate of 26.9% derived from the two | Everything downstream of purchase-to-pay: supplier holds, delivery performance, disputes, DSO, close days, cash forecasting |
+| Normal block rate of 26.9% derived from the two (the log itself gives 26.4%) | Everything downstream of purchase-to-pay: supplier holds, delivery performance, disputes, DSO, close days, cash forecasting |
 | | Costs of each option and of poor quality |
 
 Varo Group is fictional. All assumptions are listed in `model.js`.
@@ -53,20 +55,30 @@ Varo Group is fictional. All assumptions are listed in `model.js`.
 ```
 index.html                      the interactive building, timeline and decisions
 model.js                        24-month simulation: rooms, KPIs, decisions, events
-analysis/measure_bpic2019.py    measures every "measured" figure from the log
+work-in-between.html            from raw log to finding, in one scroll
+reports/                        management and operational reports
+analysis/sql/                   raw, clean and report tables, and the checks
+analysis/build.py               runs the SQL and writes every number into the pages
+analysis/results.json           output of build.py
+analysis/decision_log.md        every decision, rejected option and changed number
+analysis/make_supplier_file.py  creates the synthetic supplier Excel
+sources/                        supplier_owners_SYNTHETIC.xlsx: owners and errors are invented
+analysis/measure_bpic2019.py    the original measurements, still used by model.js
 analysis/measured.json          output of that script
 ```
 
 ## Run it
 
-Open `index.html` in a browser. It needs no build step; `model.js` sits next to it.
+Open `index.html` or `work-in-between.html` in a browser. No build step is needed.
 
-To reproduce the measured figures, download the BPI Challenge 2019 CSV from 4TU.ResearchData into `data/` (it is about 530 MB and is not stored in this repository), then:
+To reproduce the figures, download the BPI Challenge 2019 CSV from 4TU.ResearchData into `data/` (about 530 MB, not stored here), then:
 
 ```
-pip install pandas
-python analysis/measure_bpic2019.py data/BPI_Challenge_2019.csv
+pip install duckdb openpyxl
+python analysis/build.py data/BPI_Challenge_2019.csv
 ```
+
+The build stops without writing anything if a table does not reconcile with the source.
 
 ## Source
 

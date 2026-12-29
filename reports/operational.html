@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Varo: operational report</title>
+<meta name="description" content="Open invoices by age, owner and what to check next.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="varo.css">
+</head>
+<body class="wide">
+<header class="top"><a href="../work-in-between.html">How this was made</a><a href="management.html">Management report</a></header>
+<main class="wide">
+<h1 style="font-size:clamp(26px,4vw,38px);margin-top:12px"><b data-k="open_old">6,737</b> invoiced items have been open for more than 60 days</h1>
+<p class="mute">Position at 17 January 2019, when the log ends. Age counts from the first invoice posting. Cancelled invoices are left out.</p>
+<div class="stats">
+<div class="panel"><b data-k="open">28,031</b><span>open items in total</span></div>
+<div class="panel"><b data-k="open_30">13,747</b><span>up to 30 days</span></div>
+<div class="panel"><b data-k="open_60">7,547</b><span>31 to 60 days</span></div>
+<div class="panel"><b data-k="open_old">6,737</b><span>over 60 days</span></div>
+</div>
+<section><h2>By owner</h2><p><span class="tag">Synthetic owners</span> <span class="note">The names come from the invented Excel. The invoices are real.</span></p>
+<div class="scroll"><table id="owners"><thead><tr><th>Owner</th><th class="num">Open</th><th class="num">31 to 60 days</th><th class="num">Over 60 days</th></tr></thead><tbody></tbody></table></div></section>
+<section><h2>Worklist: open more than 60 days</h2>
+<div class="controls"><label>Owner<select id="fo"><option value="">All owners</option></select></label><label>What to check<select id="fs"><option value="">Everything</option></select></label><label>Item or supplier group<input id="fq" type="search" placeholder="G0135"></label></div>
+<div class="scroll"><table id="list"><thead><tr><th>Item</th><th>Supplier group</th><th>Owner</th><th>Posted</th><th class="num">Days open</th><th>What to check</th></tr></thead><tbody></tbody></table></div>
+<div class="pager"><button id="prev">Previous</button><button id="next">Next</button><span id="count" aria-live="polite"></span><button id="csv">Download this list</button></div></section>
+</main>
+<footer>Source: van Dongen, B.F. (2019), BPI Challenge 2019, 4TU.ResearchData, doi 10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1. The company and suppliers are anonymised in the source. Varo Group is fictional. Analysis: Francisco Costa.</footer>
+<script src="open_invoices.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), n = v => v.toLocaleString('en-GB'), D = window.OPEN, size = 25;
+  const row = (cells, nums) => { const tr = document.createElement('tr'); cells.forEach((c, i) => { const td = tr.insertCell(); td.textContent = c; if (nums.includes(i)) td.className = 'num'; }); return tr; };
+  D.owners.forEach(o => $('owners').tBodies[0].append(row([o[0], n(o[1]), n(o[2]), n(o[3])], [1, 2, 3])));
+  const opts = (id, i) => [...new Set(D.items.map(r => r[i]))].sort().forEach(v => $(id).add(new Option(v, v)));
+  opts('fo', 2); opts('fs', 5);
+  let page = 0, hits = [];
+  function draw() {
+    $('list').tBodies[0].replaceChildren(...hits.slice(page * size, page * size + size).map(r => row(r, [4])));
+    $('count').textContent = hits.length ? `${n(page * size + 1)} to ${n(Math.min(hits.length, page * size + size))} of ${n(hits.length)}` : 'No items match these filters';
+    $('prev').disabled = page === 0; $('next').disabled = (page + 1) * size >= hits.length; $('csv').disabled = !hits.length;
+  }
+  function filter() {
+    const q = $('fq').value.trim().toLowerCase();
+    hits = D.items.filter(r => (!$('fo').value || r[2] === $('fo').value) && (!$('fs').value || r[5] === $('fs').value) && (!q || r[0].toLowerCase().includes(q) || r[1].toLowerCase().includes(q)));
+    page = 0; draw();
+  }
+  ['fo', 'fs', 'fq'].forEach(id => $(id).addEventListener('input', filter));
+  $('prev').onclick = () => { page--; draw(); }; $('next').onclick = () => { page++; draw(); };
+  $('csv').onclick = () => {
+    const text = [['Item', 'Supplier group', 'Owner (synthetic)', 'Posted', 'Days open', 'What to check'], ...hits].map(r => r.map(c => `"${c}"`).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'open_invoices.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  filter();
+})();
+</script>
+</body></html>

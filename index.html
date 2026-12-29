@@ -37,8 +37,9 @@ header p{color:var(--mute);max-width:68ch;margin:12px 0 0}
 @media(max-width:700px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <header class="band"><div class="wrap">
-  <h1 id="headline">A vendor master change cost this GBS €2.4M before the process was back under control</h1>
+  <h1 id="headline">A vendor master change cost this GBS €1.15M before the process was back under control</h1>
   <p>In month 0, a routine vendor master update at Varo Group's shared services centre moves about 60 suppliers to invoicing on dispatch, so invoices start arriving before the goods. Play the 24 months, open any room, and change the decisions to see what else could have happened. Case study and model by Francisco Costa.</p>
+  <p style="border-left:3px solid var(--warn);padding-left:14px;color:var(--ink)"><b>Update, December 2026:</b> I went back to the raw log and the trigger in this scenario did not hold up. Early invoices are blocked, but most are released within a day of the goods receipt. The building stays as the original scenario. <a href="work-in-between.html" style="color:var(--accent)">See what I found instead</a>.</p>
   <div class="figs" id="figs"></div>
 </div></header>
 
@@ -168,7 +169,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:44px;margin:0}
   <h2>The fix worked in month 5 and the backlog was gone by month 9, until the unwinding brought it back</h2>
   <p>Solid lines follow the current selection. Where your choices differ from the path taken, the dashed line shows the original.</p>
   <div class="charts">
-    <div class="ch"><h3>Invoices hitting a payment block</h3><div class="k">Share of invoiced items, %. The log's normal level is 26.9%</div><svg id="c1"></svg></div>
+    <div class="ch"><h3>Invoices hitting a payment block</h3><div class="k">Share of invoiced items, %. The model's normal level is 26.9%</div><svg id="c1"></svg></div>
     <div class="ch"><h3>Blocked invoice lines</h3><div class="k">Backlog in accounts payable at month end</div><svg id="c2"></svg></div>
     <div class="ch"><h3>Cost of poor quality</h3><div class="k">Per month, € thousands</div><svg id="c3"></svg></div>
   </div>
@@ -203,12 +204,12 @@ footer{color:var(--mute);font-size:14px}
         <div><b>1,595,923</b><span>events</span></div>
         <div><b>42 / 627</b><span>activities / users</span></div>
       </div>
-      <p>Measured from the log for this project, on 211,379 invoiced items:</p>
+      <p>Measured from the log for this project:</p>
       <ul>
-        <li>88% of items (221,010) run without GR-based invoice verification. Where it is on, no invoice was posted before its goods receipt.</li>
-        <li>Without it, 8.2% of invoices arrive before the goods. 97.0% of those hit a payment block, against 20.6% of invoices that arrive after.</li>
-        <li>26.4% of all invoiced items needed a payment block released by hand, and blocked items took a median 51 days to clear against 37.</li>
-        <li>Ten suppliers account for 37% of items with a block, price change or cancelled invoice.</li>
+        <li>88% of all 251,734 items (221,010) run without GR-based invoice verification. Where it is on, no invoice was posted before its goods receipt.</li>
+        <li>Without it, 8.2% of invoiced items are posted before the goods arrive. 97.0% of those hit a payment block, against 20.6% of the rest.</li>
+        <li>26.4% of all 211,379 invoiced items had a payment block released, mostly in bulk. Among cleared invoices, blocked items took a median 51 days against 37.</li>
+        <li>Two suppliers have a block, price change or cancelled invoice on 51% of their invoiced items, against 30% overall.</li>
       </ul>
     </div>
     <div class="note">

@@ -1,0 +1,104 @@
+{
+  "figures": {
+    "early_items": 16363,
+    "early_blocked": 15765,
+    "early_rate": 0.9634541343274461,
+    "early_blocked_with_receipt": 15701,
+    "early_wait": 0.38680555555555557,
+    "early_from_posting": 2.4805555555555556,
+    "early_within_day": 0.8416661359149099,
+    "early_automatic": 0.5521725340945132,
+    "after_items": 182032,
+    "after_blocked": 36973,
+    "after_rate": 0.20311263953590578,
+    "after_blocked_with_receipt": 36973,
+    "after_wait": 10.145833333333334,
+    "after_from_posting": 10.145833333333334,
+    "after_within_day": 0.07627187407026749,
+    "after_automatic": 0.16574256890163092,
+    "early_share": 0.08247687693742282,
+    "after_share_of_blocks": 0.7010694375971785,
+    "events": 1595923,
+    "encoding_rows": 242,
+    "cancelled_no_receipt": 144,
+    "items": 251734,
+    "invoiced": 211379,
+    "cancelled": 1214,
+    "live": 210165,
+    "scope": 198395,
+    "other_match": 11770,
+    "scope_no_receipt": 178,
+    "released": 55800,
+    "released_auto": 15224,
+    "bulk_share": 0.8683711439202977,
+    "bulk_max": 1485,
+    "dates_impossible": 121,
+    "dates_fixed": 103,
+    "dates_blank": 18,
+    "issued_first_share": 0.6150241646339298,
+    "check_on_rate": 0.19981957600360847,
+    "names_multi": 50,
+    "ids_multi": 126,
+    "supplier_ids": 1975,
+    "owner_rows": 1990,
+    "no_owner": 40,
+    "two_suppliers_rate": 0.5058369252873564,
+    "all_suppliers_rate": 0.30236210787258905,
+    "ten_exception_share": 0.3709730414782595,
+    "ten_item_share": 0.2988707487498758,
+    "clear_blocked": 51.0,
+    "clear_free": 37.0,
+    "open": 28031,
+    "open_30": 13747,
+    "open_60": 7547,
+    "open_old": 6737,
+    "open_cancelled": 55
+  },
+  "checks": [
+    {
+      "check": "Every raw row reaches the clean table",
+      "expected": 1595923,
+      "actual": 1595923
+    },
+    {
+      "check": "Every date could be read",
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "check": "Every item appears once",
+      "expected": 251734,
+      "actual": 251734
+    },
+    {
+      "check": "Every event is counted on an item",
+      "expected": 1595923,
+      "actual": 1595923
+    },
+    {
+      "check": "Every invoice posting is on an item",
+      "expected": 228760,
+      "actual": 228760
+    },
+    {
+      "check": "Invoiced items = live + cancelled",
+      "expected": 211379,
+      "actual": 211379
+    },
+    {
+      "check": "Adding owners neither drops nor repeats a supplier",
+      "expected": 1975,
+      "actual": 1975
+    },
+    {
+      "check": "Open + cleared = live invoiced items",
+      "expected": 210165,
+      "actual": 210165
+    },
+    {
+      "check": "Early + after = items in scope",
+      "expected": 198395,
+      "actual": 198395
+    }
+  ]
+}
