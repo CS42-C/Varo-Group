@@ -67,7 +67,7 @@ Supplier debit memos: 450 of the 948, 49 of the 59. None was posted again after 
 | Average of top 5 months | 19,827 | EUR 7.51M | EUR 1.59M |
 
 Francisco proposed an average, or the average of the top 5 months, then asked for help.
-Recommended by Claude, not yet accepted: March to December for both volume (18,210) and releases (4,904).
+Recommended in review, not yet accepted: March to December for both volume (18,210) and releases (4,904).
 Items released per month: 4,415 over 12 months, 4,904 for March to December. The model assumes 4,900.
 On hold: the cost figure depends on Decision 2.
 

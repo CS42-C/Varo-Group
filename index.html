@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GBS issue cascade</title>
-<meta name="claude:search" content="An interactive case study of a shared services centre drawn as a three-floor building at dusk, where one purchase-to-pay problem spreads room by room into order-to-cash and record-to-report over 24 months. The viewer scrubs or plays a timeline, opens each department's KPIs, and switches the options at eight decision points to see a simulation recompute the cost. Also called a process improvement case study, a DMAIC story or a what-if simulator.">
+<meta name="description" content="An interactive case study of a shared services centre drawn as a three-floor building at dusk, where one purchase-to-pay problem spreads room by room into order-to-cash and record-to-report over 24 months. The viewer scrubs or plays a timeline, opens each department's KPIs, and switches the options at eight decision points to see a simulation recompute the cost. Also called a process improvement case study, a DMAIC story or a what-if simulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
@@ -445,7 +445,6 @@ function timeline(){
 function render(){
   $('t').value=S.t;
   paint(); panel(); charts(); timeline();
-  try{window.claude?.hot?.snapshot(()=>({t:S.t,sel:S.sel,choice:S.choice}))}catch(e){}
 }
 function recompute(){ run=G.simulate(S.choice); figs(); cards(); render(); }
 
@@ -495,7 +494,7 @@ function boot(d){
   else { S.t=4; }
   building(); heading(); run=G.simulate(S.choice); figs(); cards(); render();
 }
-window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+boot();
 }
 </script>
 </body>
